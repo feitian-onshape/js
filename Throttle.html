@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>ResizeObserver + Throttle Example</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+
+    .container {
+      border: 2px solid #333;
+      resize: both;
+      overflow: auto;
+      width: 300px;
+      height: 200px;
+      padding: 10px;
+      position: relative;
+    }
+
+    .content {
+      background: lightblue;
+      width: 50%;
+      height: 50%;
+      transition: all 0.2s ease;
+    }
+
+    .info {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>ResizeObserver with Throttle</h2>
+
+  <div id="box" class="container">
+    <div id="content" class="content"></div>
+  </div>
+
+  <div class="info" id="info"></div>
+
+  <script>
+    // Simple throttle implementation
+    function throttle(fn, delay) {
+      let lastCall = 0;
+      let timeout = null;
+
+      return function (...args) {
+        const now = Date.now();
+
+        if (now - lastCall >= delay) {
+          lastCall = now;
+          fn.apply(this, args);
+        } else {
+          clearTimeout(timeout);
+          timeout = setTimeout(() => {
+            lastCall = Date.now();
+            fn.apply(this, args);
+          }, delay - (now - lastCall));
+        }
+      };
+    }
+
+    const box = document.getElementById("box");
+    const content = document.getElementById("content");
+    const info = document.getElementById("info");
+
+    let lastWidth = 0;
+    let lastHeight = 0;
+
+    function hasSizeOrPositionChanged(width, height) {
+      return width !== lastWidth || height !== lastHeight;
+    }
+
+    function updateLayoutProportionally(width, height) {
+      // Example: content scales proportionally
+      content.style.width = (width * 0.5) + "px";
+      content.style.height = (height * 0.5) + "px";
+
+      info.textContent = `Updated at ${new Date().toLocaleTimeString()} → ${width}x${height}`;
+    }
+
+    const resizeObserver = new ResizeObserver(
+      throttle((entries) => {
+        const entry = entries[0];
+        const { width, height } = entry.contentRect;
+
+        if (hasSizeOrPositionChanged(width, height)) {
+          lastWidth = width;
+          lastHeight = height;
+          updateLayoutProportionally(width, height);
+        }
+      }, 500)
+    );
+
+    resizeObserver.observe(box);
+  </script>
+
+</body>
+</html>
